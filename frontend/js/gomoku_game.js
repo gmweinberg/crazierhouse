@@ -1,8 +1,8 @@
 function getParams() {
   const params = new URLSearchParams(window.location.search);
   return {
-    white: params.get("white"),
-    black: params.get("black"),
+    player1: params.get("player1"),
+    player0: params.get("player0"),
     size: parseInt(params.get("size"), 10),
     dims: parseInt(params.get("dims"), 10),
     connect: parseInt(params.get("connect"), 10),
@@ -17,8 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
 	window.gameOver = false;
 
   // Populate info panel
-  document.getElementById("white-player").textContent = cfg.white;
-  document.getElementById("black-player").textContent = cfg.black;
+  document.getElementById("player1").textContent = cfg.player1;
+  document.getElementById("player0").textContent = cfg.player0;
   document.getElementById("size").textContent = cfg.size;
   document.getElementById("dims").textContent = cfg.dims;
   document.getElementById("connect").textContent = cfg.connect;
@@ -197,8 +197,8 @@ function openConnection() {
     ws.send(JSON.stringify({
       cmd: "newgame",
       "game": "gomoku",
-      whitePlayer: window.gameConfig.white,
-      blackPlayer: window.gameConfig.black,
+      player1: window.gameConfig.player1,
+      player0: window.gameConfig.player0,
       //startpos: gameStartpos,
 			dims:window.gameConfig.dims,
       size: window.gameConfig.size,

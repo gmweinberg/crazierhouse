@@ -87,10 +87,8 @@ class Crazyhouse:
         insanity = int(data.get("insanity", 1))
         koth = bool(data.get("koth", False))
         sticky = bool(data.get("sticky", False))
-        chance_node = False
         game_params = ""
         if startpos == "random":
-            chance_node = True
             game_params = "chess960=true"
         if koth:
             if game_params:
@@ -113,18 +111,12 @@ class Crazyhouse:
     def get_initial_state(self, data):
         game_string = self.get_game_string(data)
         game = pyspiel.load_game(game_string)
-        startpos = data.get("startpos", "standard")
-        chance_node = False
-        if startpos == "random":
-            chance_node = True
         self.game = pyspiel.load_game(game_string)
         fen = data.get('fen')
         if fen:
             state = self.game.new_initial_state(fen)
         else:
             state = self.game.new_initial_state()
-            if chance_node:
-                apply_chess960_nature(state)
         self.state = state
         return state
 
@@ -331,14 +323,5 @@ def pockets_to_fen(pockets):
         s += piece * pockets["black"].get(piece, 0)
 
     return f"[{s}]"
-
-
-def apply_chess960_nature(state):
-    """Apply the Chess960 nature move (random starting setup)."""
-    if state.is_chance_node():
-        outcomes = state.chance_outcomes()
-        actions, probs = zip(*outcomes)
-        action = random.choices(actions, probs)[0]
-        state.apply_action(action)
 
 

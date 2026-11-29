@@ -1,7 +1,7 @@
 document.getElementById("start-game").addEventListener("click", () => {
   const params = new URLSearchParams({
-    white: document.getElementById("white-player").value,
-    black: document.getElementById("black-player").value,
+    player1: document.getElementById("player1").value,
+    player0: document.getElementById("player0").value,
     size: document.getElementById("size").value,
     dims: document.getElementById("dims").value,
     connect: document.getElementById("connect").value,

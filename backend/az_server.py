@@ -62,6 +62,12 @@ def apply_mcts_move(state, bot):
 
 
 def maybe_bot_move(state, players, bot):
+    if state.is_chance_node():
+        outcomes = state.chance_outcomes()
+        actions, probs = zip(*outcomes)
+        action = random.choices(actions, probs)[0]
+        state.apply_action(action)
+        return action
 
     cp = state.current_player()
     if cp < 0 or cp >= len(players.players):
