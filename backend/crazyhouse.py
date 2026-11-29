@@ -11,16 +11,17 @@ class AZBot:
             executable="/home/gweinberg/open_spiel/build/algorithms/alpha_zero_torch/alpha_zero_torch_server",
             game_string=str(game),
             model_path=os.path.expanduser(
-                "~/az_runs/crazyhouse960/d4w64ms100"
+                "~/az_runs/crazyhouse960/pretrain/d4w64/"
             ),
-            checkpoint=1100,
-            simulations=100,
+            checkpoint=-1,
+            simulations=800,
+            uct_c=8
         )
         self.step_results = {}
 
 
     def step(self, state):
-        self.step_results = self.az_engine.evaluate(state)
+        self.step_results = self.az_engine.evaluate(str(state))
         return self.step_results['action']
 
     def get_evaluation(self):
@@ -188,7 +189,7 @@ class Crazyhouse:
             y = data.get('y')
             piece = data.get('piece')
             print(self.position.board)
-            if x and y and (piece  is not None):
+            if (x is not None) and (y is not None) and (piece  is not None):
                 self.position.set_square(x, y, piece)
             print("board", self.position.board)
             result = get_position_result(self.position)

@@ -3,8 +3,8 @@
 //-------------------------------------------------------------
 //
 const urlParams = new URLSearchParams(window.location.search);
-const whitePlayer = urlParams.get("whitePlayer") || "human";
-const blackPlayer = urlParams.get("blackPlayer") || "bot";
+const player1 = urlParams.get("player1") || "human";
+const player0 = urlParams.get("player0") || "bot";
 //const gameSide     = urlParams.get("side")     || "white";
 const gameSide = 'white';
 const gameStartpos = urlParams.get("startpos") || "standard";
@@ -26,10 +26,6 @@ let gameOver = false;
 /* Board is currently always shown with white n bottom
  * the gameside code was only affecting the pockets
 let gameSide;
-if ((blackPlayer == 'human') && (whitePlayer != 'human')) {
-	gameSide = 'black';
-} else {
-	gameSide = 'white';
 }
 */
 
@@ -76,8 +72,8 @@ function openConnection() {
       cmd: "newgame",
 			"game": "crazyhouse",
       //side: gameSide,
-      whitePlayer: whitePlayer,
-      blackPlayer: blackPlayer,
+      player1: player1,
+      player0: player0,
       startpos: gameStartpos,
       insanity: gameInsanity,
       koth: koth,

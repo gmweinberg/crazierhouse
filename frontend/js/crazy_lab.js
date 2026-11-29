@@ -201,14 +201,14 @@ function launchGame(fen){
 	const game = "crazyhouse";
 	const koth = document.getElementById('koth').checked ? 'true': '';
 	const sticky = document.getElementById('sticky').checked ? 'true': '';
-	const whitePlayer = document.getElementById('white-player').value;
-	const blackPlayer = document.getElementById('black-player').value;
+	const player1 = document.getElementById('player1').value;
+	const player0 = document.getElementById('player0').value;
 	const insanity = document.getElementById('insanity').value;
 	const startpos = document.getElementById('startpos').value;
 	const params = new URLSearchParams({
 		game,
-    whitePlayer,
-    blackPlayer,
+    player0,
+    player1,
     startpos,
     insanity,
     koth,

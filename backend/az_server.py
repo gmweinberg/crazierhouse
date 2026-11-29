@@ -19,14 +19,15 @@ app = FastAPI()
 #mcts_stuff = get_mcts_stuff()
 #mcts_bot = mcts_stuff['mcts_bot']
 #model = mcts_stuff['model']
-mcts_bot = None
 
 
-def get_evaluation(state):
+def get_evaluation(state, mcts_bot):
+    """Return evaluation from player zero's point of view.
+       Note that for chess player 0 is black."""
     if state.is_terminal():
         return {
-            "raw_value": state.returns()[1],
-            "search_value": state.returns()[1],
+            "raw_value": state.returns()[0],
+            "search_value": state.returns()[0],
         }
 
     if state.is_chance_node():
@@ -34,7 +35,6 @@ def get_evaluation(state):
     if mcts_bot:
         mcts_bot.step(state)
         return mcts_bot.get_evaluation()
-
 
 
 def apply_random_move(state):
@@ -46,9 +46,9 @@ def apply_random_move(state):
         #return uci
         return random_action
 
-def apply_mcts_move(state, mcts_bot):
+def apply_mcts_move(state, bot):
     #print("MCTS MOVE for player:", state.current_player())
-    ai_action = mcts_bot.step(state)
+    ai_action = bot.step(state)
     if ai_action is None:
         return
     if ai_action not in state.legal_actions():
@@ -56,28 +56,24 @@ def apply_mcts_move(state, mcts_bot):
         print("LEGAL:", state.legal_actions())
         raise RuntimeError("Illegal MCTS action")
     if True:
-        print("evaluation",  mcts_bot.get_evaluation())
+        print("evaluation",  bot.get_evaluation())
     state.apply_action(ai_action)
     return ai_action
 
 
-def whiteOnMove(state):
-    if state.current_player() == 1:
-        return True
-    return False
+def maybe_bot_move(state, players, bot):
 
-def blackOnMove(state):
-    return not whiteOnMove(state)
-
-def maybe_bot_move(state, players):
-    if players.human_on_move(state):
+    cp = state.current_player()
+    if cp < 0 or cp >= len(players.players):
         return
-    if state.is_terminal():
+    if players.players[cp] == 'human':
         return
-    if (whiteOnMove(state) and players.white == "bot") or (blackOnMove(state) and players.black == 'bot'):
-        last_action = apply_mcts_move(state, mcts_bot)
+    if players.players[cp] == 'bot':
+        last_action = apply_mcts_move(state, bot)
+    elif players.players[cp] == 'random':
+        last_action = apply_random_move(state)
     else:
-         last_action = apply_random_move(state)
+        raise Exception('maybe_bot_move wtf???')
     return last_action
 
 def get_server_class(game_name):
@@ -89,13 +85,21 @@ def get_server_class(game_name):
         return Shogi()
     raise Exception("Invalid game name")
 
+def check_mate(state):
+    mi1 = False
+    for action in state.legal_actions():
+        child = state.clone()
+        child.apply_action(action)
+        if child.is_terminal():
+            mi1 = True
+            print("Mate in one:", state.action_to_string(action), action)
+
 
 # ------------------ await ws.send_json(data)----------------------------------
 # WebSocket endpointstate
 # ----------------------------------------------------
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
-    global mcts_bot
     await ws.accept()
 
     game = None
@@ -128,23 +132,20 @@ async def ws_endpoint(ws: WebSocket):
                 players = Players(data)
                 # always get a bot, we need it for evaluation
                 mcts_bot = server_class.get_mcts_bot()
-                if players.all_bots():
-                    await playBotGame(ws=ws, state=state, players=players, server_class=server_class)
-
                 # Send initial board
                 initial_data = server_class.get_state_data(None)
-                if data["game"] == "crazyhouse":
-                   initial_data["evaluation"] = get_evaluation(state)
+                initial_data["evaluation"] = get_evaluation(state, mcts_bot)
                 print("initial data", initial_data)
                 await ws.send_json(initial_data)
-
-                # await ws.send_json(terminal_payload(state))
-
-                last_action = maybe_bot_move(state, players)
-                if last_action:
-                    bot_move_data =  server_class.get_state_data(last_action)
-                    await ws.send_json(bot_move_data)
-
+                while True:
+                    last_action = maybe_bot_move(state, players, mcts_bot)
+                    if last_action:
+                        move_data =  server_class.get_state_data(last_action)
+                        print("sending", move_data)
+                        await ws.send_json(move_data)
+                        await asyncio.sleep(0.5)
+                    else:
+                        break
 
             # ----------------------------------------
             #                PLAYER MOVE
@@ -156,17 +157,19 @@ async def ws_endpoint(ws: WebSocket):
                         applied, last_action =  server_class.apply_player_move(data)
                     if applied:
                         move_data = server_class.get_state_data(last_action)
-                        move_data["evaluation"] = get_evaluation(state)
+                        move_data["evaluation"] = get_evaluation(state, mcts_bot)
                         print("sending", move_data)
                         await ws.send_json(move_data)
                         
-                        # Send updated board
-                        last_action = maybe_bot_move(state, players)
-                        if last_action:
-                            move_data = server_class.get_state_data(last_action)
-                            move_data["evaluation"] = get_evaluation(state)
-                            print("sending", move_data)
-                            await ws.send_json(move_data)
+                        while True:
+                            last_action = maybe_bot_move(state, players, mcts_bot)
+                            if last_action:
+                                move_data =  server_class.get_state_data(last_action)
+                                print("sending", move_data)
+                                await ws.send_json(move_data)
+                                await asyncio.sleep(0.5)
+                            else:
+                                break
 
             if not handled:
                 result, handled = server_class.handle_command(data)
@@ -181,41 +184,28 @@ async def ws_endpoint(ws: WebSocket):
 
 class Players:
     def __init__(self, data):
-        self.white = data.get("whitePlayer", "human")
-        self.black = data.get("blackPlayer", "bot")
+        self.players = [data.get("player0", "human"), data.get("player1", "bot")]
 
     def all_bots(self):
-        if self.white in ['bot', 'random'] and self.black in ['bot', 'random']:
-            return True
-        return False
+        return all(p in ('bot', 'random') for p in self.players)
 
     def any_mcts_bots(self):
-        if self.white == 'bot' or self.black == 'bot':
-            return True
-        return False
+        return 'bot' in self.players
 
     def human_on_move(self, state):
-        if (self.white == 'human' and whiteOnMove(state)) or (self.black == 'human' and blackOnMove(state)):
-            return True
-        return False
+        p = state.current_player()
+        return 0 <= p < len(self.players) and self.players[p] == 'human'
 
 
-
-#playBotGame(ws=ws, state=state, blackPlayer=blackPlayer, whitePlayer=whitePlayer)
 async def playBotGame(ws, state, players, server_class):
-    print('blackPlayer', players.black, 'whitePlayer', players.white)
+    print('players:', players[0], players[1])
     while True:
         last_action = None
         if state.is_terminal():
             break
-
-        if (whiteOnMove(state) and players.white == 'bot') or (blackOnMove(state) and players.black == 'bot'):
-            last_action= apply_mcts_move(state, mcts_bot)
-        else:
-             last_action = apply_random_move(state)
+        check_mate(state)
+        last_action = maybe_bot_move()
         if last_action:
             move_data = server_class.get_state_data(last_action)
-            #if data.get("game") == "crazyhouse":
-            #    move_data["evaluation"] = get_evaluation(state)
             await ws.send_json(move_data)
             await asyncio.sleep(1)

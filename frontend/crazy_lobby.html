@@ -15,8 +15,8 @@
 <div id="container">
   <h2>Start New Game</h2>
 <div>
-  <label for="white-player">White:</label>
-  <select id="white-player">
+  <label for="player1">White:</label>
+  <select id="player1">
     <option value="human">Human</option>
     <option value="bot">Bot</option>
     <option value="random">Random</option>
@@ -24,8 +24,8 @@
 </div>
 
 <div>
-  <label for="black-player">Black:</label>
-  <select id="black-player">
+  <label for="player0">Black:</label>
+  <select id="player0">
     <option value="human">Human</option>
     <option value="bot">Bot</option>
     <option value="random">Random</option>
@@ -65,15 +65,15 @@
 function launchGame() {
   //const side = document.getElementById("side").value;
 
-  const whitePlayer = document.getElementById("white-player").value;
-  const blackPlayer = document.getElementById("black-player").value;
+  const player1 = document.getElementById("player1").value;
+  const player0 = document.getElementById("player0").value; // black
   const startpos = document.getElementById("startpos").value;
   const insanity = document.getElementById("insanity").value;
   const koth = document.getElementById("koth").checked ? "true" : "";
 
   // Pass the game settings to game.html via URL query params
   const url =
-		`crazy_game.html?whitePlayer=${whitePlayer}&blackPlayer=${blackPlayer}&startpos=${startpos}&insanity=${insanity}&koth=${koth}`;
+		`crazy_game.html?player0=${player0}&player1=${player1}&startpos=${startpos}&insanity=${insanity}&koth=${koth}`;
   const win = window.open(url, "_blank");
 	if (win) {
 		win.focus();

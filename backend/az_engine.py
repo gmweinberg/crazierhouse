@@ -5,7 +5,7 @@ import subprocess
 
 class AlphaZeroEngine:
     def __init__(self, executable, game_string, model_path,
-                 checkpoint=0, simulations=100):
+                 checkpoint=0, simulations=100, uct_c=2.0):
         self.process = subprocess.Popen(
             [
                 executable,
@@ -13,6 +13,7 @@ class AlphaZeroEngine:
                 f"--az_path={model_path}",
                 f"--az_checkpoint={checkpoint}",
                 f"--max_simulations={simulations}",
+                f"--uct_c={uct_c}",
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -21,13 +22,11 @@ class AlphaZeroEngine:
             bufsize=1,
         )
 
-    def evaluate(self, state):
+    def evaluate(self, position=None):
         if self.process.poll() is not None:
             raise RuntimeError("AlphaZero engine has exited")
 
-        fen = str(state)
-
-        self.process.stdin.write(fen + "\n")
+        self.process.stdin.write((position or "") + "\n")
         self.process.stdin.flush()
 
         response = self.process.stdout.readline()
