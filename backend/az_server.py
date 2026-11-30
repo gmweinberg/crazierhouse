@@ -13,12 +13,19 @@ import torch.nn.functional as F
 from crazyhouse import Crazyhouse
 from gomoku import Gomoku
 from shogi import Shogi
+from checkers import Checkers
 
 app = FastAPI()
 
 #mcts_stuff = get_mcts_stuff()
 #mcts_bot = mcts_stuff['mcts_bot']
 #model = mcts_stuff['model']
+
+class FakeBot:
+    def step(self, state):
+        pass
+    def get_evaluation(self):
+        return [0, 0]
 
 
 def get_evaluation(state, mcts_bot):
@@ -83,6 +90,8 @@ def maybe_bot_move(state, players, bot):
     return last_action
 
 def get_server_class(game_name):
+    if game_name == "checkers":
+        return Checkers()
     if game_name == "crazyhouse":
         return Crazyhouse()
     if game_name == "gomoku":
@@ -138,6 +147,8 @@ async def ws_endpoint(ws: WebSocket):
                 players = Players(data)
                 # always get a bot, we need it for evaluation
                 mcts_bot = server_class.get_mcts_bot()
+                if mcts_bot is None:
+                    mcts_bot = FakeBot()
                 # Send initial board
                 initial_data = server_class.get_state_data(None)
                 initial_data["evaluation"] = get_evaluation(state, mcts_bot)

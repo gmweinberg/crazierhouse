@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkers Lab</title>
+<script defer src="js/checkers_lab.js"></script>
+<style>
+  body {
+    font-family: sans-serif;
+    margin: 24px;
+  }
+  #container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    align-items: flex-start;
+  }
+  #controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 280px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  label select {
+    margin-left: auto;
+  }
+  button, select, input {
+    font-size: 16px;
+  }
+  button {
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  #editor {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: center;
+  }
+  #pieces {
+    display: grid;
+    grid-template-columns: repeat(5, 60px);
+    border: 2px solid #252525;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 60px);
+    border: 2px solid #252525;
+    user-select: none;
+  }
+  .square {
+    box-sizing: border-box;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+  }
+  .light { background: #f0d9b5; }
+  .dark  { background: #b58863; }
+  .selected {
+    outline: 3px solid #f5dd25;
+    outline-offset: -3px;
+  }
+  .piece {
+    width: 74%;
+    height: 74%;
+    box-sizing: border-box;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 3px 2px #ffffff40,
+                inset 0 -4px 3px #00000055,
+                0 2px 2px #0005;
+    border: 3px solid #0006;
+  }
+  .piece.red {
+    background: #c53636;
+    color: #ffe4aa;
+  }
+  .piece.black {
+    background: #24272b;
+    color: #ffe4aa;
+  }
+  .crown {
+    font-size: 30px;
+    line-height: 1;
+  }
+  #position {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: monospace;
+    font-size: 13px;
+  }
+  #status {
+    min-height: 1.5em;
+    color: #a32020;
+  }
+</style>
+</head>
+<body>
+<h2>Checkers Lab</h2>
+
+<div id="container">
+  <div id="controls">
+	<label>
+		Black (player 0):
+		<select id="player0">
+			<option value="human">Human</option>
+			<option value="bot">Bot</option>
+			<option value="random">Random</option>
+		</select>
+	</label>
+
+	<label>
+		Red (player 1):
+		<select id="player1">
+			<option value="human">Human</option>
+			<option value="bot" selected>Bot</option>
+			<option value="random">Random</option>
+		</select>
+	</label>
+
+    <label>
+      To move:
+			<select id="to-move">
+        <option value="0" selected>Black (0)</option>
+        <option value="1">Red (1)</option>
+      </select>
+    </label>
+
+    <div>
+      <button id="standard">Standard Position</button>
+      <button id="clear">Clear Board</button>
+    </div>
+
+    <label for="position">OpenSpiel position string:</label>
+    <input id="position" spellcheck="false">
+
+    <div>
+      <button id="load">Load Position</button>
+      <button id="copy">Copy Position</button>
+    </div>
+
+    <button id="launch">Launch Game</button>
+    <div id="status" role="status"></div>
+  </div>
+
+  <div id="editor">
+    <div id="pieces"></div>
+    <div id="board"></div>
+  </div>
+</div>
+</body>
+</html>
+

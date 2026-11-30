@@ -79,7 +79,6 @@ class Gomoku:
             net.load_state_dict(checkpoint['model_state_dict'])
             bot = MCTSBot(self.game, net)
             return bot
-        raise ValueError("Unsupported mcts bot")
 
     def handle_command(self, data):
         cmd = data['cmd']

@@ -1,0 +1,83 @@
+import os
+import pyspiel
+from util import terminal_payload
+from az_engine import AlphaZeroEngine
+
+
+class AZBot:
+    def __init__(self, game):
+        self.game = game
+        self.az_engine = AlphaZeroEngine(
+            executable="/home/gweinberg/open_spiel/build/algorithms/alpha_zero_torch/alpha_zero_torch_server",
+            game_string=str(game),
+            model_path=os.path.expanduser(
+                "~/az_runs/checkers/d8w64/"
+            ),
+            checkpoint=50,
+            simulations=800,
+            uct_c=8
+        )
+        self.step_results = {}
+
+
+    def step(self, state):
+        self.step_results = self.az_engine.evaluate(state.to_custom_board())
+        return self.step_results['action']
+
+    def get_evaluation(self):
+        return self.step_results
+
+class Checkers:
+    def __init__(self):
+        self.game_name = "checkers"
+        self.game_parame = None
+        self.game = None
+        self.state = None
+        self.position = None
+
+    def get_initial_state(self, data):
+        params = {}
+        params['columns'] = data.get("columns", 8)
+        params['rows'] = data.get("rows", 8)
+        params['three_move_ballot'] = data.get("three_move_ballot", False)
+        self.game_params = params
+        self.game = pyspiel.load_game(self.game_name, params)
+        self.state = self.game.new_initial_state()
+        return self.state
+
+    def get_state_data(self, last_action):
+        statestr = self.state.to_custom_board()
+        result = {}
+        result['type'] = 'state'
+        result['pom'] = statestr[0]
+        result['board'] = statestr
+
+        if last_action:
+            print("last_action", last_action)
+            result['last_move'] = self.state.action_to_string(last_action)
+        else:
+            result['last_move'] = None
+        if self.state.is_terminal():
+            result.update(terminal_payload(self.state))
+        return result
+
+    def apply_player_move(self, data):
+        print(data)
+        move = data['move']
+        action = self.state.to_action(move)
+        legal = self.state.legal_actions()
+        if action in legal:
+            self.state.apply_action(action)
+            return True, action
+        else:
+            print("attempy to apply illegal move", move)
+
+        return False, None
+
+    def get_mcts_bot(self):
+        bot  = AZBot(game=self.game)
+        return bot
+
+    def handle_command(self, data):
+        cmd = data['cmd']
+        return {}, False

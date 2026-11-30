@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkers Game</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  #game-container { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #board { display: grid; grid-template-columns: repeat(8, 60px); grid-template-rows: repeat(8, 60px); border: 2px solid #252525; user-select: none; }
+  .square { box-sizing: border-box; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  .light { background: #f0d9b5; }
+  .dark { background: #b58863; }
+  .square.selected { outline: 3px solid #f5dd25; outline-offset: -3px; z-index: 1; }
+  .piece { width: 74%; height: 74%; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 3px 2px #ffffff40, inset 0 -4px 3px #00000055, 0 2px 2px #0005; border: 3px solid #0006; }
+  .piece.red { background: #c53636; color: #ffe4aa; }
+  .piece.black { background: #24272b; color: #ffe4aa; }
+  .crown { font-size: 30px; line-height: 1; }
+  #status { min-height: 1.5em; }
+  #error { color: #a32020; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="board" aria-label="Checkers board"></div>
+  <div id="status"></div>
+  <div id="error" role="alert"></div>
+</div>
+<script src="js/checkers_game.js"></script>
+</body>
+</html>
+
