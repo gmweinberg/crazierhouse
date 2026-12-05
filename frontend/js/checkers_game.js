@@ -119,6 +119,10 @@ function onSquareClick(event) {
 
 function handleMessage(msg) {
   if (msg.type === 'state') {
+
+    gameOver = Boolean(msg.terminal);
+    clearSelection();
+
     // Depending on the server, msg.board may be a string or a matrix.
     drawBoard(msg.board);
     if (Number.isInteger(msg.current_player)) currentPlayer = msg.current_player;
@@ -147,6 +151,30 @@ function openConnection() {
   ws.onerror = () => setError('WebSocket error');
   ws.onclose = () => { if (!gameOver) setError('Connection closed'); };
 }
+
+
+function sendCommand(cmd) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    setError('Not connected to server');
+    return;
+  }
+
+  ws.send(JSON.stringify({cmd}));
+}
+
+document.getElementById('pause-btn').addEventListener('click', () => {
+  sendCommand('pause');
+});
+
+document.getElementById('unpause-btn').addEventListener('click', () => {
+  sendCommand('unpause');
+});
+
+document.getElementById('undo-btn').addEventListener('click', () => {
+  clearSelection();
+  sendCommand('undo');
+});
+
 
 makeBoard();
 openConnection();

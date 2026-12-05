@@ -109,87 +109,123 @@ def check_mate(state):
             mi1 = True
             print("Mate in one:", state.action_to_string(action), action)
 
+class Endpoint():
+    def __init__(self, ws):
+        self.ws = ws
+        self.game = None
+        self.state = None
+        self.players = None
+        self.mcts_bot = None
+        self.paused = False
 
+    async def new_game(self, data):
+        self.server_class = get_server_class(data['game'])
+        self.state = self.server_class.get_initial_state(data)
+        state = self.state
+        print("state", state)
+        print("FEN:", str(state))
+        print("History:", state.history())
+        print("Current player:", state.current_player())
+        self.players = Players(data)
+        # always get a bot, we need it for evaluation
+        mcts_bot = self.server_class.get_mcts_bot()
+        if mcts_bot is None:
+            mcts_bot = FakeBot()
+        self.mcts_bot = mcts_bot
+
+        # Send initial board
+        initial_data = self.server_class.get_state_data(None)
+        initial_data["evaluation"] = get_evaluation(state, mcts_bot)
+        print("initial data", initial_data)
+        await self.ws.send_json(initial_data)
+
+    async def do_inhuman_moves(self):
+        """Do all moves by bots, random players, and chance players."""
+        while True:
+            if self.paused:
+                break
+            last_action = maybe_bot_move(self.state, self.players, self.mcts_bot)
+            if last_action:
+                move_data =  self.server_class.get_state_data(last_action)
+                print("sending", move_data)
+                await self.ws.send_json(move_data)
+                await asyncio.sleep(0.5)
+            else:
+                break
+
+    async def do_human_move(self, data):
+        state = self.state
+        server_class = self.server_class
+        self.paused = False
+        if state is not None:
+            if self.players.human_on_move(state):
+                applied, last_action =  server_class.apply_player_move(data)
+                if applied:
+                    move_data = server_class.get_state_data(last_action)
+                    move_data["evaluation"] = get_evaluation(state, self.mcts_bot)
+                    print("sending", move_data)
+                    await self.ws.send_json(move_data)
+                    await self.do_inhuman_moves()
+
+    def pause(self):
+        self.paused = True
+
+    async def undo(self):
+        self.server_class.undo_last_action()
+        undo_data = self.server_class.get_state_data(None)
+        print('undo_data', undo_data)
+        await self.ws.send_json(undo_data)
+
+    async def unpause(self):
+        self.paused = False
+        await self.do_inhuman_moves()
+
+    def handle_misc(self, data):
+        return self.server_class.handle_command(data)
+                
 # ------------------ await ws.send_json(data)----------------------------------
 # WebSocket endpointstate
 # ----------------------------------------------------
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
     await ws.accept()
-
-    game = None
-    state = None
-    position = None
-    server_class = None
-
+    endpoint = None
     try:
         while True:
             handled = False
             data = await ws.receive_json()
-            # data['game'] = 'crazyhouse' # not anymore :-)
+            print('data', data)
             cmd = data.get("cmd")
             print("cmd", cmd)
-            if server_class is None:
-                server_class = get_server_class(data['game'])
 
             # ----------------------------------------
             #                NEW GAME
             # ----------------------------------------
             if cmd == "newgame":
+                endpoint = Endpoint(ws)
+                await endpoint.new_game(data)
                 handled = True
-                print('data', data)
+                await endpoint.do_inhuman_moves()
                 #side = data.get("side", "white")
-                state = server_class.get_initial_state(data)
-                print("state", state)
-                print("FEN:", str(state))
-                print("History:", state.history())
-                print("Current player:", state.current_player())
-                players = Players(data)
-                # always get a bot, we need it for evaluation
-                mcts_bot = server_class.get_mcts_bot()
-                if mcts_bot is None:
-                    mcts_bot = FakeBot()
-                # Send initial board
-                initial_data = server_class.get_state_data(None)
-                initial_data["evaluation"] = get_evaluation(state, mcts_bot)
-                print("initial data", initial_data)
-                await ws.send_json(initial_data)
-                while True:
-                    last_action = maybe_bot_move(state, players, mcts_bot)
-                    if last_action:
-                        move_data =  server_class.get_state_data(last_action)
-                        print("sending", move_data)
-                        await ws.send_json(move_data)
-                        await asyncio.sleep(0.5)
-                    else:
-                        break
 
             # ----------------------------------------
             #                PLAYER MOVE
             # ----------------------------------------
             if cmd == "move":
                 handled = True
-                if state is not None:
-                    if players.human_on_move(state):
-                        applied, last_action =  server_class.apply_player_move(data)
-                    if applied:
-                        move_data = server_class.get_state_data(last_action)
-                        move_data["evaluation"] = get_evaluation(state, mcts_bot)
-                        print("sending", move_data)
-                        await ws.send_json(move_data)
-                        
-                        while True:
-                            last_action = maybe_bot_move(state, players, mcts_bot)
-                            if last_action:
-                                move_data =  server_class.get_state_data(last_action)
-                                print("sending", move_data)
-                                await ws.send_json(move_data)
-                                await asyncio.sleep(0.5)
-                            else:
-                                break
+                await endpoint.do_human_move(data)
+            elif cmd == "pause": # this does not yet work
+                handled = True
+                endpoint.pause()
+            elif cmd == "unpause":
+                handled = True
+                await endpoint.unpause()
+            elif cmd == "undo":
+                handled = True
+                await endpoint.undo()
 
             if not handled:
-                result, handled = server_class.handle_command(data)
+                result, handled = endpoint.handle_msc(data)
                 if result:
                     await ws.send_json(result)
 

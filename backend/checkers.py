@@ -13,7 +13,7 @@ class AZBot:
             model_path=os.path.expanduser(
                 "~/az_runs/checkers/d8w64/"
             ),
-            checkpoint=50,
+            checkpoint=850,
             simulations=800,
             uct_c=8
         )
@@ -40,9 +40,13 @@ class Checkers:
         params['columns'] = data.get("columns", 8)
         params['rows'] = data.get("rows", 8)
         params['three_move_ballot'] = data.get("three_move_ballot", False)
+        fen = data.get("fen")
         self.game_params = params
         self.game = pyspiel.load_game(self.game_name, params)
-        self.state = self.game.new_initial_state()
+        if fen:
+            self.state = self.game.new_initial_state(fen)
+        else:
+            self.state = self.game.new_initial_state()
         return self.state
 
     def get_state_data(self, last_action):
@@ -51,6 +55,7 @@ class Checkers:
         result['type'] = 'state'
         result['pom'] = statestr[0]
         result['board'] = statestr
+        result['no_progress'] = self.state.get_moves_without_progress()
 
         if last_action:
             print("last_action", last_action)
@@ -73,6 +78,10 @@ class Checkers:
             print("attempy to apply illegal move", move)
 
         return False, None
+
+    def undo_last_action(self):
+        last = self.state.full_history()[-1]
+        self.state.undo_action(last.player, last.action)
 
     def get_mcts_bot(self):
         bot  = AZBot(game=self.game)
