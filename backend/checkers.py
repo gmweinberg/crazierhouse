@@ -5,7 +5,7 @@ from az_engine import AlphaZeroEngine
 
 
 class AZBot:
-    def __init__(self, game):
+    def __init__(self, game, initial_board):
         self.game = game
         self.az_engine = AlphaZeroEngine(
             executable="/home/gweinberg/open_spiel/build/algorithms/alpha_zero_torch/alpha_zero_torch_server",
@@ -17,12 +17,19 @@ class AZBot:
             simulations=800,
             uct_c=8
         )
+        self.initial_board = initial_board
         self.step_results = {}
 
 
     def step(self, state):
-        self.step_results = self.az_engine.evaluate(state.to_custom_board())
-        return self.step_results['action']
+        request = (
+            self.initial_board
+            + "|"
+            + ",".join(map(str, state.history()))
+        )
+        self.step_results = self.az_engine.evaluate(request)
+        print('step request', request)
+        return self.step_results["action"]
 
     def get_evaluation(self):
         return self.step_results
@@ -34,6 +41,7 @@ class Checkers:
         self.game = None
         self.state = None
         self.position = None
+        self.initial_board = None
 
     def get_initial_state(self, data):
         params = {}
@@ -47,6 +55,7 @@ class Checkers:
             self.state = self.game.new_initial_state(fen)
         else:
             self.state = self.game.new_initial_state()
+        self.initial_board = self.state.to_custom_board()
         return self.state
 
     def get_state_data(self, last_action):
@@ -84,7 +93,7 @@ class Checkers:
         self.state.undo_action(last.player, last.action)
 
     def get_mcts_bot(self):
-        bot  = AZBot(game=self.game)
+        bot  = AZBot(game=self.game, initial_board=self.initial_board)
         return bot
 
     def handle_command(self, data):
