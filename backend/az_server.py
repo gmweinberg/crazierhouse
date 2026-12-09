@@ -145,7 +145,7 @@ class Endpoint():
             if self.paused:
                 break
             last_action = maybe_bot_move(self.state, self.players, self.mcts_bot)
-            if last_action:
+            if last_action is not None:
                 move_data =  self.server_class.get_state_data(last_action)
                 print("sending", move_data)
                 await self.ws.send_json(move_data)

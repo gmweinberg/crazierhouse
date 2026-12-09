@@ -66,7 +66,7 @@ class Checkers:
         result['board'] = statestr
         result['no_progress'] = self.state.get_moves_without_progress()
 
-        if last_action:
+        if last_action is not None:
             print("last_action", last_action)
             result['last_move'] = self.state.action_to_string(last_action)
         else:

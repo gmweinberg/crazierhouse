@@ -1,23 +1,57 @@
+import os
 import pyspiel
 import torch
 import numpy as np
 from util import terminal_payload
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-from gomoku9_net import GomokuNet as Gomoku9Net
-from gomoku_mcts import MCTS
+# DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+from az_engine import AlphaZeroEngine
+#from gomoku9_net import GomokuNet as Gomoku9Net
+#from gomoku_mcts import MCTS
 
-class MCTSBot:
-    def __init__(self, game, net):
+#class MCTSBot:
+#    def __init__(self, game, net):
+#        self.game = game
+#        self.net = net
+#        self.mcts = MCTS(game, net, DEVICE)
+
+#    def step(self, state):
+#        pi = self.mcts.run(state)
+#        return np.argmax(pi)
+
+#    def value(self, state):
+#        return self.mcts.value(state)
+
+
+class AZBot:
+    def __init__(self, game, initial_board):
         self.game = game
-        self.net = net
-        self.mcts = MCTS(game, net, DEVICE)
+        self.az_engine = AlphaZeroEngine(
+            executable="/home/gweinberg/open_spiel/build/algorithms/alpha_zero_torch/alpha_zero_torch_server",
+            game_string=str(game),
+            model_path=os.path.expanduser(
+                "~/az_runs/gomoku9/d8w64/"
+            ),
+            checkpoint=-1,
+            simulations=800,
+            uct_c=8
+        )
+        self.initial_board = initial_board
+        self.step_results = {}
+
 
     def step(self, state):
-        pi = self.mcts.run(state)
-        return np.argmax(pi)
+        request = (
+            self.initial_board
+            + "|"
+            + ",".join(map(str, state.history()))
+        )
+        self.step_results = self.az_engine.evaluate(request)
+        print('step request', request)
+        return self.step_results["action"]
 
-    def value(self, state):
-        return self.mcts.value(state)
+    def get_evaluation(self):
+        return self.step_results
+
 
 class Gomoku:
     def __init__(self):
@@ -40,6 +74,8 @@ class Gomoku:
         self.game = pyspiel.load_game(self.game_name, params)
         state = self.game.new_initial_state()
         self.state = state
+        #self.initial_board = str(state)[1:]
+        self.initial_board = ''
         return state
 
     def get_state_data(self, last_action):
@@ -50,7 +86,7 @@ class Gomoku:
         result['pom'] = 'black' if statestr[0] == 'B' else 'white'
         result['board'] = statestr[1:]
 
-        if last_action:
+        if last_action is not None:
             print("last_action", last_action)
             result['last_move'] = self.game.action_to_move(last_action)
         else:
@@ -67,10 +103,16 @@ class Gomoku:
         if action in legal:
             self.state.apply_action(action)
             return True, action
+        else:
+            print("Illegal move")
 
         return False, None
 
     def get_mcts_bot(self):
+        bot  = AZBot(game=self.game, initial_board=self.initial_board)
+        return bot
+
+    def get_mcts_bot_old(self):
         pt_name = None
         if self.game_params['size'] == 9:
             net = Gomoku9Net().to(DEVICE)
