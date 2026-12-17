@@ -72,11 +72,15 @@ class Gomoku:
         params['wrap'] =  data.get("wrap", False)
         self.game_params = params
         self.game = pyspiel.load_game(self.game_name, params)
-        state = self.game.new_initial_state()
-        self.state = state
+        fen = data.get("fen")
+        if fen:
+            self.state = self.game.new_initial_state(fen)
+        else:
+            self.state = self.game.new_initial_state()
         #self.initial_board = str(state)[1:]
-        self.initial_board = ''
-        return state
+        statestr = str(self.state)
+        self.initial_board = statestr.replace("\n", "") 
+        return self.state
 
     def get_state_data(self, last_action):
         state = self.state
@@ -84,7 +88,7 @@ class Gomoku:
         result = {}
         result['type'] = 'state'
         result['pom'] = 'black' if statestr[0] == 'B' else 'white'
-        result['board'] = statestr[1:]
+        result['board'] = statestr.replace("\n", "")
 
         if last_action is not None:
             print("last_action", last_action)

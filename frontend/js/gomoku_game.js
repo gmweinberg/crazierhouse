@@ -8,6 +8,7 @@ function getParams() {
     connect: parseInt(params.get("connect"), 10),
     wrap: params.get("wrap") === "1",
     style: params.get("style"),
+		fen: params.get("fen"),
   };
 }
 
@@ -87,7 +88,7 @@ function renderAllBoards() {
   } else if (dims === 4) {
     container.classList.add("board-grid");
     container.classList.remove("board-stack");
-    container.style.gridTemplateColumns = `repeat(${size}, auto)`;
+		container.style.gridTemplateColumns = `repeat(${size}, auto)`;
     for (let w = 0; w < size; w++) {
       for (let z = 0; z < size; z++) {
         container.appendChild(renderBoard2D([z, w]));
@@ -183,10 +184,31 @@ function renderMark(cell, color) {
 		const span = document.createElement("span");
     span.textContent = color === "b" ? "⚫" : "⚪";
     span.className = "gomoku-stone";
-    cell.appendChild(span);
+		cell.replaceChildren(span);
     cell.style.fontSize = "24px";
     cell.style.textAlign = "center";
     cell.style.lineHeight = "32px";
+  }
+}
+
+function clearBoard() {
+  for (const cell of document.querySelectorAll(".cell")) {
+    cell.replaceChildren();
+  }
+}
+
+function drawBoard(board) {
+  const { size, dims } = window.gameConfig;
+
+  clearBoard();
+
+  for (let i = 1; i < board.length; i++) {
+    const color = board[i];
+
+    if (color === "b" || color === "w") {
+      const coord = indexToCoordND(i - 1, size, dims);
+      markCoord(coord, color);
+    }
   }
 }
 
@@ -203,32 +225,28 @@ function openConnection() {
 			dims:window.gameConfig.dims,
       size: window.gameConfig.size,
       connect:window.gameConfig.connect,
-      wrap:window.gameConfig.wrap
+      wrap:window.gameConfig.wrap,
+			fen:window.gameConfig.fen,
     }));
   };
 
   ws.onmessage = evt => {
     const msg = JSON.parse(evt.data);
 		// console.log("ws msg", msg);
-    if (msg.type === "state") {
-			// player just moved is opposit of playeron move
-			const color = (msg.pom === 'black') ? 'w' : 'b';
-			const coord = msg.last_move;
-      if (msg.last_move !== null && msg.last_move !== undefined) {
-        const coord = msg.last_move;
-				console.log("last move " + coord);
-        markCoord(coord, color);
-      }
-			if (msg.type === "terminal") {
-				let text;
-				if (msg.result === "white_win") text = "White wins!";
-				else if (msg.result === "black_win") text = "Black wins!";
-				else text = "Draw.";
+    if (msg.type === "state" || msg.type === "terminal") {
+			 if (msg.board) {
+         drawBoard(msg.board);
+       }
+		}
+		if (msg.type === "terminal" || msg.terminal) {
+			let text;
+			if (msg.result === "white_win") text = "White wins!";
+			else if (msg.result === "black_win") text = "Black wins!";
+			else text = "Draw.";
 
-				document.getElementById("status").textContent = text;
-				window.gameOver = true;
-				console.log("gameOverMan");
-		  }
-    }
+			document.getElementById("status").textContent = text;
+			window.gameOver = true;
+			console.log("gameOverMan");
+		}
 	}
 }

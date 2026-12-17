@@ -5,7 +5,7 @@ import subprocess
 
 class AlphaZeroEngine:
     def __init__(self, executable, game_string, model_path,
-                 checkpoint=0, simulations=100, uct_c=2.0):
+                 checkpoint=0, simulations=100, uct_c=2.0, show_child=False):
         self.process = subprocess.Popen(
             [
                 executable,
@@ -14,6 +14,7 @@ class AlphaZeroEngine:
                 f"--az_checkpoint={checkpoint}",
                 f"--max_simulations={simulations}",
                 f"--uct_c={uct_c}",
+                f"--show_child={str(show_child).lower()}",
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
